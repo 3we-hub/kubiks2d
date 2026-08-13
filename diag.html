@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Диагностика WebSocket</title>
+<style>
+body{background:#111;color:#eee;font-family:monospace;padding:20px;font-size:14px}
+pre{background:#000;border:1px solid #444;padding:10px;white-space:pre-wrap;min-height:60px}
+button{margin:6px 6px 6px 0;padding:8px 14px;background:#1565C0;color:#fff;border:0;cursor:pointer;font-family:monospace}
+.good{color:#7CFF7C}.bad{color:#FF6B6B}
+</style>
+</head>
+<body>
+<h3>Диагностика WebSocket</h3>
+<p id="info">...</p>
+<pre id="log">(пока пусто)</pre>
+<button onclick="testLocal()">1) Тест: игра (wss:// + host + /ws)</button>
+<button onclick="testFetch()">2) Обычный запрос https к игре</button>
+<button onclick="testEcho()">3) Публичный эхо-сервер</button>
+<button onclick="clearLog()">Очистить</button>
+<script>
+const logEl=document.getElementById('log');
+const infoEl=document.getElementById('info');
+let curWs=null,curTimer=null;
+function addLine(t,c){const d=document.createElement('div');d.className=c||'';d.textContent=t;logEl.appendChild(d);}
+function clearLog(){logEl.innerHTML='';}
+function abortPrev(){
+  if(curTimer)clearTimeout(curTimer);
+  if(curWs){try{curWs.onopen=curWs.onmessage=curWs.onerror=curWs.onclose=null;curWs.close()}catch(e){}}
+  curWs=null;curTimer=null;
+}
+infoEl.textContent='Адрес страницы: '+location.href+'  |  protocol='+location.protocol+'  |  host='+location.host;
+function run(label,url){
+  abortPrev();
+  clearLog();
+  addLine(label+' -> '+url);
+  addLine('Пробую подключиться...');
+  try{
+    const ws=new WebSocket(url);
+    curWs=ws;
+    curTimer=setTimeout(()=>{addLine('ЗАВИС: нет события 12 секунд','bad');try{ws.close()}catch(e){}},12000);
+    ws.onopen=()=>{
+      addLine('OPEN: соединение установлено','good');
+      if(label.indexOf('Игра')===0){ws.send(JSON.stringify({t:'users'}));addLine('SEND: {t:"users"} (как в игре)');}
+      else {ws.send('ping');addLine('SEND: ping');}
+    };
+    ws.onmessage=(e)=>{clearTimeout(curTimer);addLine('MESSAGE: '+String(e.data).slice(0,200),'good')};
+    ws.onerror=(e)=>{addLine('ERROR: '+JSON.stringify({message:e&&e.message,type:e&&e.type}),'bad')};
+    ws.onclose=(e)=>{addLine('CLOSE: код='+e.code+' причина="'+e.reason+'" чистое='+e.wasClean,'bad')};
+  }catch(e){addLine('ОШИБКА создания WebSocket: '+e.message,'bad')}
+}
+function testLocal(){run('Игра','wss://'+location.host+'/ws')}
+function testEcho(){run('Эхо-сервер','wss://echo.websocket.org')}
+function testFetch(){
+  abortPrev();
+  clearLog();
+  const url='https://'+location.host+'/';
+  addLine('Обычный GET -> '+url);
+  fetch(url).then(r=>{addLine('FETCH: статус='+r.status,'good')}).catch(e=>{addLine('FETCH ERROR: '+e.message,'bad')});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kubiks 2D PLAT</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#111;display:flex;justify-content:center;align-items:center;height:100vh;overflow:hidden;font-family:'Courier New',monospace;user-select:none}
+canvas{display:block;cursor:crosshair;image-rendering:pixelated}
+#load{position:fixed;inset:0;z-index:99999;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#loadbar{width:min(60vw,420px);height:18px;border:2px solid #5a5a6a;background:#000;padding:2px}
+#loadfill{height:100%;width:0%;background:#4CAF50}
+#loadpct{color:#fff;font:bold 15px monospace;margin-top:14px}
+#loadtxt{color:#9a9a9a;font:12px monospace;margin-top:6px}
+#err{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#000;color:#f00;font:bold 16px monospace;padding:14px 20px;z-index:100000;display:none;white-space:pre-wrap;text-align:center;max-width:90vw}
+#retry{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);margin-top:64px;background:#1E88E5;color:#fff;font:bold 14px monospace;padding:10px 24px;border:0;cursor:pointer;z-index:100000;display:none}
+#retry:hover{background:#1976D2}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load">
+  <div id="loadbar"><div id="loadfill"></div></div>
+  <div id="loadpct">0%</div>
+  <div id="loadtxt">Загрузка...</div>
+</div>
+<div id="err"></div>
+<button id="retry"></button>
+<script>
+var _L=function(){try{var d=JSON.parse(localStorage.getItem('mc2d_settings')||'{}');if(d&&d.lang==='en')return{'Загрузка...':'Loading...','Ошибка: ':'Error: ','Перезагрузи страницу.':'Reload the page.','Готово!':'Ready!','Ошибка загрузки игры.':'Failed to load the game.','Загрузка: ':'Loading: ',' - повтор ':' - retry ','Не удалось загрузить ':'Failed to load ','Проверь интернет и перезагрузи страницу.':'Check your connection and reload the page.','Попробовать снова':'Try again'}}catch(e){}return{}}();
+var _T=function(s){return _L[s]||s};
+var fill=document.getElementById('loadfill'),pct=document.getElementById('loadpct'),txt=document.getElementById('loadtxt'),loadEl=document.getElementById('load');
+var retryBtn=document.getElementById('retry');
+retryBtn.onclick=function(){location.reload()};
+txt.textContent=_T('Загрузка...');
+var shown=0,goal=0;
+function setGoal(g){goal=g}
+function animate(){
+  shown+=(goal-shown)*0.08;
+  if(Math.abs(goal-shown)<0.3)shown=goal;
+  fill.style.width=shown+'%';
+  pct.textContent=Math.round(shown)+'%';
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+function showErr(t){
+  loadEl.style.display='none';
+  var e=document.getElementById('err');e.textContent=t;e.style.display='block';
+  retryBtn.textContent=_T('Попробовать снова');
+  retryBtn.style.display='block';
+}
+window.onerror=function(m){showErr(_T('Ошибка: ')+m+'\n'+_T('Перезагрузи страницу.'))};
+
+var SEQUENCE=['p-tiny.js','game1.js','game2.js','game3.js','game4.js'];
+
+function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
+
+function loadOne(name,idx){
+  return new Promise(function(resolve){
+    var tries=0,lastErr='';
+    (function attempt(){
+      tries++;
+      txt.textContent=_T('Загрузка: ')+name+' ('+idx+'/'+SEQUENCE.length+')'+(tries>1?_T(' - повтор ')+tries+'/10':'...');
+      var ctl=new AbortController();
+      var timer=setTimeout(function(){try{ctl.abort()}catch(e){}},30000);
+      fetch(name+'?t='+Date.now()+'_'+tries,{cache:'no-store',signal:ctl.signal})
+        .then(function(r){if(!r.ok)throw 0;return r.text()})
+        .then(function(t){
+          clearTimeout(timer);
+          var s=document.createElement('script');
+          s.text=t;
+          document.body.appendChild(s);
+          resolve(true);
+        })
+        .catch(function(e){
+          clearTimeout(timer);
+          lastErr=(e&&e.name)||'network';
+          if(tries<10)setTimeout(attempt,500);
+          else resolve(false);
+        });
+    })();
+    loadOne.lastErr=function(){return lastErr};
+  });
+}
+
+async function loadAll(){
+  for(var i=0;i<SEQUENCE.length;i++){
+    setGoal(i*20+15);
+    var ok=await loadOne(SEQUENCE[i],i+1);
+    if(!ok){showErr(_T('Не удалось загрузить ')+SEQUENCE[i]+'. ['+(loadOne.lastErr?loadOne.lastErr():'')+']\n'+_T('Проверь интернет и перезагрузи страницу.'));return;}
+    setGoal((i+1)*20);
+  }
+  setGoal(100);
+  if(typeof loop==='function'&&typeof loadSettings==='function'){
+    txt.textContent=_T('Готово!');
+    setTimeout(function(){loadEl.style.display='none'},500);
+  }else{
+    showErr(_T('Ошибка загрузки игры.')+'\n'+_T('Перезагрузи страницу.'));
+  }
+}
+setTimeout(loadAll,300);
+</script>
+</body>
+</html>
