@@ -551,39 +551,39 @@ function render(){
       ctx.fillStyle='rgba(255,255,255,0.8)';ctx.font='15px monospace';
       ctx.fillText('«Проклятый Алтарь» — разберись с Тьмой!',70,110);
       if(slotOpen){
-        let sw=380,sh=76,gap=14,sx=canvas.width/2-sw/2,sy=canvas.height/2-110;
+        let cols=3,sw=230,sh=88,gap=14,gw=cols*sw+(cols-1)*gap,gh=3*sh+2*gap,sx=canvas.width/2-gw/2,sy=canvas.height/2-gh/2-15;
         ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(0,0,canvas.width,canvas.height);
         ctx.fillStyle='#fff';ctx.font='bold 22px monospace';
         ctx.fillText(slotMode==='new'?'Новая игра — выбери слот':'Продолжить — выбери сохранение',canvas.width/2,sy-30);
-        for(let i=0;i<3;i++){
-          let y=sy+i*(sh+gap);
+        for(let i=0;i<9;i++){
+          let col=i%cols,row=Math.floor(i/cols),x=sx+col*(sw+gap),y=sy+row*(sh+gap);
           let meta=slotMeta(i);
           ctx.fillStyle=meta?'rgba(21,101,192,0.85)':'rgba(60,60,80,0.9)';
-          rRect(ctx,sx,y,sw,sh,8);ctx.fill();
+          rRect(ctx,x,y,sw,sh,8);ctx.fill();
           ctx.strokeStyle=meta?'rgba(255,255,255,0.35)':'rgba(255,255,255,0.15)';
-          ctx.lineWidth=1.5;rRect(ctx,sx,y,sw,sh,8);ctx.stroke();
+          ctx.lineWidth=1.5;rRect(ctx,x,y,sw,sh,8);ctx.stroke();
           ctx.fillStyle=meta?'#FFD600':'#8a8a9a';
-          ctx.font='bold 17px monospace';ctx.textAlign='left';
-          ctx.fillText('Слот '+(i+1),sx+18,y+26);
-          ctx.fillStyle=meta?'#fff':'rgba(255,255,255,0.85)';ctx.font='bold 14px monospace';
+          ctx.font='bold 16px monospace';ctx.textAlign='left';
+          ctx.fillText('Слот '+(i+1),x+16,y+24);
+          ctx.fillStyle=meta?'#fff':'rgba(255,255,255,0.85)';ctx.font='bold 13px monospace';
           if(meta){
-            ctx.fillText(meta.nm||('Мир '+(i+1)),sx+18,y+47);
+            ctx.fillText(meta.nm||('Мир '+(i+1)),x+16,y+46);
             let d=new Date(meta.tm);
             let dh=d.getHours()<10?'0'+d.getHours():''+d.getHours();
             let dm=d.getMinutes()<10?'0'+d.getMinutes():''+d.getMinutes();
             let stageTxt=meta.win?'Тьма побеждена':(meta.stage===0?'Квест не начат':'Квест: этап '+meta.stage+'/'+meta.qn);
-            ctx.fillStyle='rgba(255,255,255,0.7)';ctx.font='12px monospace';
-            ctx.fillText('Сохранено '+d.getDate()+'.'+((d.getMonth()+1)<10?'0':'')+(d.getMonth()+1)+' '+dh+':'+dm,sx+18,y+63);
-            ctx.fillText(stageTxt,sx+18,y+75);
+            ctx.fillStyle='rgba(255,255,255,0.7)';ctx.font='11px monospace';
+            ctx.fillText('Сохранено '+d.getDate()+'.'+((d.getMonth()+1)<10?'0':'')+(d.getMonth()+1)+' '+dh+':'+dm,x+16,y+63);
+            ctx.fillText(stageTxt,x+16,y+75);
           }else{
-            ctx.fillText('Пустой слот',sx+18,y+47);
+            ctx.fillText('Пустой слот',x+16,y+46);
           }
         }
         if(slotMsgT>0){
           ctx.fillStyle='rgba(255,255,255,0.9)';ctx.font='bold 14px monospace';ctx.textAlign='center';
-          ctx.fillText(slotMsg,canvas.width/2,sy+3*(sh+gap)+2);
+          ctx.fillText(slotMsg,canvas.width/2,sy+gh+2);
         }
-        let bx2=canvas.width/2-60,by2=sy+3*(sh+gap)+10,bw2=120,bh2=36;
+        let bx2=canvas.width/2-60,by2=sy+gh+16,bw2=120,bh2=36;
         ctx.fillStyle='#555';rRect(ctx,bx2,by2,bw2,bh2,6);ctx.fill();
         ctx.fillStyle='#fff';ctx.font='16px monospace';ctx.textAlign='center';
         ctx.fillText('Назад',canvas.width/2,by2+bh2/2+6);

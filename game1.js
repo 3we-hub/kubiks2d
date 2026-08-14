@@ -786,7 +786,7 @@ function unpackWorld(s){
 function slotMeta(i){
   try{let s=localStorage.getItem('mc2d_meta_'+i);return s?JSON.parse(s):null}catch(e){return null}
 }
-function hasSaves(){for(let i=0;i<3;i++)if(slotMeta(i))return true;return false}
+function hasSaves(){for(let i=0;i<9;i++)if(slotMeta(i))return true;return false}
 function refreshSaves(){savesCache=hasSaves()}
 function deleteWorld(i){
   try{localStorage.removeItem('mc2d_slot_'+i);localStorage.removeItem('mc2d_meta_'+i)}catch(e){}
@@ -894,7 +894,7 @@ let mpSel=-1;
 let mpChat=[],mpChatIn=0,mpChatTxt='';
 let mpChatH=0,mpChatScroll=0;
 let btnHov=[0,0,0,0,0];
-let mpCloudMeta=[null,null,null],mpCloudData=[null,null,null],mpCloudT=0;
+let mpCloudMeta=[null,null,null,null,null,null,null,null,null],mpCloudData=[null,null,null,null,null,null,null,null,null],mpCloudT=0;
 let mpPlayers=new Map(),mpPosT=0,mpRetryT=0;
 const MP_URL=()=>{
   const useWss=location.protocol==='https:';
@@ -941,12 +941,12 @@ function mpOnMsg(ev){
     mpUsers=m.list||[];
   }else if(m.t==='err'){mpMsg=m.msg;mpMsgT=4;
   }else if(m.t==='saves'){
-    mpCloudMeta=[null,null,null];
+    mpCloudMeta=[null,null,null,null,null,null,null,null,null];
     for(const s of (m.list||[]))mpCloudMeta[s.i]=s.meta;
-    for(let i=0;i<3;i++)if(mpCloudMeta[i])mpSendWhenOpen({t:'getsave',i:i},'Нет соединения с сервером');
+    for(let i=0;i<9;i++)if(mpCloudMeta[i])mpSendWhenOpen({t:'getsave',i:i},'Нет соединения с сервером');
     refreshSaves();
   }else if(m.t==='savedata'){
-    if(m.i>=0&&m.i<3){
+    if(m.i>=0&&m.i<9){
       mpCloudData[m.i]=m.d;mpCloudMeta[m.i]=m.meta;
       try{
         localStorage.setItem('mc2d_slot_'+m.i,JSON.stringify(m.d));
@@ -1017,7 +1017,7 @@ function mpSendWhenOpen(obj,err,pin){
 function mpRefreshServers(){mpSendWhenOpen({t:'servers'},'Нет соединения с сервером')}
 function mpCloudSync(){
   if(!mpUser)return;
-  mpCloudMeta=[null,null,null];mpCloudData=[null,null,null];
+  mpCloudMeta=[null,null,null,null,null,null,null,null,null];mpCloudData=[null,null,null,null,null,null,null,null,null];
   mpSendWhenOpen({t:'saves'},'Нет соединения с сервером');
 }
 function mpDoAuth(mode){
@@ -1045,7 +1045,7 @@ function mpLogout(){
   if(mpSock){try{mpSock.close()}catch(e){}}
   mpSock=null;mpUser='';mpLogin='';mpPass='';mpCreate='';mpActive=0;mpWaitWorld=0;mpHost=0;
   mpServer='';mpServerName='';mpPlayers=new Map();mpList=[];mpV=0;mpAdm=0;mpUsers=[];mpSel=-1;mpLoggedIn=0;mpMenuOpen=0;mpView='acc';mpFocused='';mpMsg='';mpMsgT=0;
-  mpCloudMeta=[null,null,null];mpCloudData=[null,null,null];mpCloudT=0;
+  mpCloudMeta=[null,null,null,null,null,null,null,null,null];mpCloudData=[null,null,null,null,null,null,null,null,null];mpCloudT=0;
   try{localStorage.removeItem('mc2d_user');localStorage.removeItem('mc2d_login');localStorage.removeItem('mc2d_pass')}catch(e){}
 }
 
@@ -1211,7 +1211,7 @@ canvas.addEventListener('mousedown',e=>{
         let bbx=canvas.width/2-60,bby=canvas.height-60,bbw=120,bbh=36;
         if(mouse.x>=bbx&&mouse.x<=bbx+bbw&&mouse.y>=bby&&mouse.y<=bby+bbh)menuHelp=0;
       }else if(slotOpen){
-        let sw=380,sh=76,gap=14,sx=canvas.width/2-sw/2,sy=canvas.height/2-110;
+        let cols=3,sw=230,sh=88,gap=14,gw=cols*sw+(cols-1)*gap,gh=3*sh+2*gap,sx=canvas.width/2-gw/2,sy=canvas.height/2-gh/2-15;
         if(slotConfirm>=0){
           let dw=420,dh=170,dx=canvas.width/2-dw/2,dy=canvas.height/2-dh/2;
           let yb=dy+dh-58,hb=38,wb=140,bxD=canvas.width/2-wb-15,bxN=canvas.width/2+15;
@@ -1222,9 +1222,9 @@ canvas.addEventListener('mousedown',e=>{
           let yb=dy+136,hb=38,wb=150,bxC=canvas.width/2-wb/2;
           if(mouse.x>=bxC&&mouse.x<=bxC+wb&&mouse.y>=yb&&mouse.y<=yb+hb)newGameInSlot(slotPending);
           }else if(slotView<0){
-            for(let i=0;i<3;i++){
-              let y=sy+i*(sh+gap);
-              if(mouse.x>=sx&&mouse.x<=sx+sw&&mouse.y>=y&&mouse.y<=y+sh){
+            for(let i=0;i<9;i++){
+              let col=i%cols,row=Math.floor(i/cols),x=sx+col*(sw+gap),y=sy+row*(sh+gap);
+              if(mouse.x>=x&&mouse.x<=x+sw&&mouse.y>=y&&mouse.y<=y+sh){
                 if(slotMeta(i)){
                 slotView=i;slotDel=0;
               }else{
@@ -1255,7 +1255,7 @@ canvas.addEventListener('mousedown',e=>{
             if(inr(bx2,by2,bw2,bh2))slotView=-1;
           }
         }else{
-          let bx2=canvas.width/2-60,by2=sy+3*(sh+gap)+10,bw2=120,bh2=36;
+          let bx2=canvas.width/2-60,by2=sy+gh+16,bw2=120,bh2=36;
           if(mouse.x>=bx2&&mouse.x<=bx2+bw2&&mouse.y>=by2&&mouse.y<=by2+bh2){
             if(slotNameEdit||slotConfirm>=0){slotNameEdit=0;slotConfirm=-1;slotPending=-1}
             else{slotOpen=0;slotMsg='';slotMsgT=0}
